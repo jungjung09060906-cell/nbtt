@@ -195,7 +195,7 @@ function sideHtml(c){const sd=S.side||'chat',tabs=`<div class=seg2>${['chat','ch
  if(ct=='basic')body=`<input data-k=name data-re=1 placeholder="Character Name"><div class=seg2 style="margin:10px 0 8px">${['desc','first','note'].map(x=>`<button class="${dt==x?'on':''}" data-a=dtab data-id=${x}>${t('d_'+x)}</button>`).join('')}</div><div class=row style="margin-bottom:4px"><b>${t('d_'+dt)}</b><span class=note id=tk style="text-align:right"></span></div><textarea class=tall data-k=${dt} ${dt=='first'?'data-live=1':''}></textarea>`;
  if(ct=='lore')body=`<div id=lb></div>`;
  if(ct=='adv')body=`<label>${t('avatar')}</label><div class=row>${avHtml(c)}<button data-a=avup>${t('upload')}</button><button data-a=avclr>${t('clear')}</button></div>${[['pers','pers'],['scen','scen'],['ex','ex'],['sysp','sysp']].map(([k,l])=>`<label>${t(l)}</label><textarea rows=5 data-k=${k}></textarea>`).join('')}<p class=note>${t('macros')}</p>`;
- if(ct=='del')body=`<button class=dng data-a=delchar style="margin-top:6px">${t('delchar')}</button>`;
+ if(ct=='del')body=`<div class=row style="margin-top:6px"><button class=dng data-a=delchar>${t('delchar')}</button><button data-a=clonechar>${t('clonechar')}</button></div>`;
  return tabs+`<div class=icons>${[['basic','user'],['lore','book'],['adv','activity'],['del','trash']].map(([k,i])=>`<button class="${ct==k?'on':''}" data-a=ctab data-id=${k}>${ic(i,20)}</button>`).join('')}</div><div class=sp>${body}</div>`}
 function render(){theme();document.body.classList.toggle('hid',!!S.hide);const c=cc(),chat=ch(c),sd=$('#side');sd.classList.toggle('col',!!S.col);
  $('#rail').innerHTML=`<button class=rb data-a=hide title="접기">${ic('arrow',20)}</button><button class="rb blue" data-a=rmenu>${ic('menu',20)}</button>`+(rmenu?`<button class=rb2 data-a=mset title="${t('settings')}">${ic('gear',24)}</button><button class=rb2 data-a=home title="${t('home')}">${ic('home',24)}</button><button class=rb2 data-a=msearch title="${t('search')}">${ic('search',24)}</button>`:S.chars.map(x=>`<div class="rc ${x.id==S.cur?'on':''}" data-a=pick data-id=${x.id} title="${esc(x.name)}" style="${x.avatar?`background-image:url('${x.avatar}')`:''}">${x.avatar?'':esc((x.name||'?')[0])}</div>`).join('')+`<button class="rb round" data-a=plus>＋</button>`);
@@ -309,7 +309,7 @@ var rmenu=false;Object.assign(act,{
  mregen:()=>{closeM();const m=ch(cc())?.msgs.at(-1);if(m&&m.role=='char'&&!abort)act.regen();else toast(t('badf'))}});
 /* ---- dino game (shown while waiting for the AI) — EASY MODE ---- */
 Object.assign(T,{dgen:['생성 중','Generating'],dfin:['완료','Done'],dsec:['초','s']});
-const EZ={jump:6.4,grav:.205,sp0:2.8,spMax:4.6,spGrow:300,hMin:12,hVar:12,wMin:8,wVar:12,gapBase:170,gapSp:50,gapVar:150,hitL:36,hitR:46,hitForgive:8};
+const EZ={jump:6.4,grav:.205,sp0:5.6,spMax:9.2,spGrow:300,hMin:12,hVar:12,wMin:8,wVar:12,gapBase:170,gapSp:50,gapVar:150,hitL:36,hitR:46,hitForgive:8};
 const D={on:false,st:'idle',t0:0,tf:0,end:0,tok:0,out:null,hi:0,score:0,raf:0,y:0,vy:0,obs:[],sp:EZ.sp0,fr:0,tm:0,model:'',cv:null,cx:null,W:300};
 try{D.hi=+localStorage.risudino||0}catch{}
 const dcol=()=>getComputedStyle(document.documentElement).getPropertyValue('--tx').trim()||'#e6e8f2';
@@ -348,6 +348,10 @@ Object.assign(act,{cfmy:()=>{const f=cfmFn;cfmFn=null;$('#modal').classList.remo
   body=tb=='tok'?`<div class=tkb><i style="width:${Math.min(100,(u.in||0)/mx*100)}%"></i></div>${row('<b>'+t('tin')+'</b>',(u.in??'-')+' '+t('tok')+(u.est?' (≈)':''),'#2979ff')}${row('<b>'+t('tout')+'</b>',(u.out??'-')+' '+t('tok')+(u.est?' (≈)':''),'#22c55e')}${row(t('tmax'),mx+' '+t('tok'))}<p class=note>${t('tnote')}</p>`
   :row(t('provider'),esc(g.prov||'-'))+row(t('mdl'),esc(g.model||'-'))+row(t('temp'),p.temp??'-')+row('Top P',p.topP??'-')+row('Top K',p.topK??'-')+row(t('presp'),p.maxTok??'-')+row(t('thinkm'),p.think??'-')+row(t('tdate'),g.time?new Date(g.time).toLocaleString():'-');
   modal(`<div class=bd><div class=row><b style="flex:1">${t('aiwarn')}</b><button data-a=closeM style="flex:0">✕</button></div><div class=row style="margin:10px 0">${tab('tok',t('ttok'))}${tab('meta',t('tmeta'))}</div>${body}</div>`)}});
+/* ---- 캐릭터 복제 ---- */
+Object.assign(T,{clonechar:['캐릭터 복제','Clone character'],cloneask:['복제하시겠습니까?','Clone this character?'],cloneyes:['복제','Clone']});
+Object.assign(act,{clonechar:()=>{if(!cc())return;modal(`<div class=bd><p style="margin:6px 0 14px">${t('cloneask')}</p><div class=row><button class=pri data-a=cloneyes>${t('cloneyes')}</button><button data-a=cfmn>${t('cancel')}</button></div></div>`)},
+ cloneyes:()=>{const o=cc();if(!o)return;const c=JSON.parse(JSON.stringify(o));c.id=uid();c.lore=(c.lore||[]).map(l=>({...l,id:uid()}));c.chats=[];c.chat=null;newChat(c);S.chars.push(c);S.cur=c.id;S.side='char';S.ctab='basic';S.dtab='desc';save();$('#modal').classList.remove('on');render();toast(t('ok'))}});
 /* ---- 왼쪽창(레일+사이드바) 접기/펼치기 ---- */
 Object.assign(act,{hide:()=>{S.hide=true;$('#side').classList.remove('open');save();render()},show:()=>{S.hide=false;save();render()}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&act[a.dataset.a])act[a.dataset.a](a.dataset.id)});
