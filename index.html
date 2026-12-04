@@ -104,7 +104,12 @@ const myTpl=()=>[{id:uid(),type:'plain',name:'',text:"<CONFIGURATION>\nGenerate 
 const DEF=()=>({tplVer:2,defV:4,ctxTok:640000,think:'adaptive',thinkLvl:'medium',thinkTok:1024,topK:0,pOn:{temp:true,topP:true,topK:false,think:true},lang:/^ko/.test(navigator.language)?'ko':'en',theme:'dark',accent:'#6c8cff',font:15,bg:'',prov:'google',model:'gemini-2.5-flash',temp:1,topP:0.95,maxTok:3000,ctx:30,stream:true,tpl:myTpl(),customUrl:'',remember:true,persistV:1,favs:[],recent:[],extra:[],
  safetyOn:true,safety:{...DEFSAFE},personas:[{id:'p1',name:'User',desc:''}],persona:'p1',world:[],chars:[],cur:null,view:'chat',hide:false});
 let S=(()=>{try{const j=JSON.parse(localStorage.risulite||'{}'),d=Object.assign(DEF(),j);if(j.persistV!==1){d.remember=true;d.persistV=1;try{if(sessionStorage.risukeys&&!localStorage.risukeys)localStorage.risukeys=sessionStorage.risukeys}catch{}}if(j.defV!==4){if(j.defV!==3){d.ctxTok=640000;d.maxTok=3000}d.safety={...DEFSAFE};d.defV=4}if(j.tplVer!==2){d.tpl=myTpl();d.tplVer=2;if(d.prov=='google')d.model='gemini-flash-latest'}return d}catch{return DEF()}})(),abort=null,tab='model',ms={q:'',f:'all',p:''},open={google:true},openIt=new Set();
-const save=()=>{try{localStorage.risulite=JSON.stringify(S)}catch(e){toast('Storage full: '+e.message)}};
+const idb=new Promise(r=>{try{const q=indexedDB.open('risulite',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
+let svT=0;
+const save=()=>{clearTimeout(svT);svT=setTimeout(flush,300)};
+async function flush(){clearTimeout(svT);const j=JSON.stringify(S),db=await idb;
+ if(db){try{db.transaction('kv','readwrite').objectStore('kv').put(j,'S');try{localStorage.removeItem('risulite')}catch{}return}catch{}}
+ try{localStorage.risulite=j}catch(e){toast('Storage full: '+e.message)}}
 const keysStore=()=>{try{return JSON.parse(localStorage.risukeys||sessionStorage.risukeys||'{}')}catch{return{}}};
 const getKey=(p=S.prov)=>keysStore()[p]||(p=='google'?localStorage.risukey||sessionStorage.risukey||'':'');
 const setKey=(p,v)=>{const k=keysStore();if(v)k[p]=v;else delete k[p];localStorage.removeItem('risukey');sessionStorage.removeItem('risukey');localStorage.removeItem('risukeys');sessionStorage.removeItem('risukeys');(S.remember?localStorage:sessionStorage).risukeys=JSON.stringify(k)};
@@ -282,7 +287,7 @@ const act={menu:()=>$('#side').classList.toggle('open'),set:()=>settings(),close
   S.extraModels=j.models.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));save();toast(S.extraModels.length+' '+t('found'));settings()}catch(e){toast(e.message)}},
  expall:()=>dl('risulite-backup.json',JSON.stringify(S)),
  impall:()=>pickFile('.json',async f=>{try{const j=JSON.parse(await f.text());if(!j.chars||!j.personas)throw 0;S=Object.assign(DEF(),j);save();render();settings()}catch{toast(t('badf'))}}),
- delkey:()=>{setKey('');toast(t('ok'));settings()},reset:()=>{if(confirm(t('confirm'))){localStorage.removeItem('risulite');setKey('');S=DEF();render();closeM()}}};
+ delkey:()=>{setKey('');toast(t('ok'));settings()},reset:()=>{if(confirm(t('confirm'))){localStorage.removeItem('risulite');setKey('');S=DEF();save();render();closeM()}}};
 Object.assign(act,{memo:()=>{const x=ch(cc());if(!x)return;const v=prompt(t('t_memory'),x.memory||'');if(v!==null){x.memory=v;save()}},
  pm:id=>{const i=id.indexOf(':');S.prov=id.slice(0,i);S.model=id.slice(i+1);S.recent=[id,...S.recent.filter(x=>x!=id)].slice(0,8);save();$('#grid').innerHTML=grid()},
  fav:id=>{S.favs=S.favs.includes(id)?S.favs.filter(x=>x!=id):[...S.favs,id];save();$('#grid').innerHTML=grid()},
@@ -380,7 +385,7 @@ Object.assign(act,{clonechar:()=>{if(!cc())return;modal(`<div class=bd><p style=
 /* ---- 왼쪽창(레일+사이드바) 접기/펼치기 ---- */
 Object.assign(act,{hide:()=>{S.hide=true;$('#side').classList.remove('open');save();render()},show:()=>{S.hide=false;save();render()}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&act[a.dataset.a])act[a.dataset.a](a.dataset.id)});
-render();
+(async()=>{const db=await idb;if(db){const j=await new Promise(r=>{try{const q=db.transaction('kv').objectStore('kv').get('S');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});if(j){try{S=Object.assign(DEF(),JSON.parse(j))}catch{}}}render()})();
 try{navigator.storage?.persist?.()}catch{}
-addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 </script></body></html>
